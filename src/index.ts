@@ -212,8 +212,8 @@ const start = async () => {
         {
           operationName: "initialObsidianApiCheck",
           context: startupContext,
-          maxRetries: 5, // Retry up to 5 times
-          delayMs: 3000, // Wait 3 seconds between retries
+          maxRetries: 1, // Single retry to avoid blocking MCP server registration
+          delayMs: 1000, // Wait 1 second between retries
         },
       );
 
@@ -223,19 +223,17 @@ const start = async () => {
         pluginVersion: status.versions.self,
       });
     } catch (statusError) {
-      logger.error(
-        "Critical error during initial Obsidian API status check after multiple retries. Check OBSIDIAN_BASE_URL, OBSIDIAN_API_KEY, and plugin status.",
+      logger.warning(
+        "Obsidian API not available at startup. Server will start anyway and tools will connect when Obsidian is running.",
         {
           ...startupContext,
           error:
             statusError instanceof Error
               ? statusError.message
               : String(statusError),
-          stack: statusError instanceof Error ? statusError.stack : undefined,
         },
       );
-      // Re-throw the final error to be caught by the main startup catch block, which will exit the process.
-      throw statusError;
+      // Do not re-throw: allow server to start even if Obsidian is not yet running.
     }
     // --- End Status Check ---
 
